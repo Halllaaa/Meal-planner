@@ -6,6 +6,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 // Import all screens
 import AccueilScreen from '../screens/AccueilScreen';
 import LoginScreen from '../screens/LoginScreen';
+import OnboardingScreen from '../screens/OnboardingScreen';
 import DashboardScreen from '../screens/DashboardScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import MealPlanScreen from '../screens/MealPlanScreen';
@@ -91,7 +92,17 @@ function AppNavigator() {
           options={{ title: 'Login' }}
         />
         
-        {/* Main Tabs - After login, shows bottom tabs */}
+        {/* Onboarding Screen - User enters profile info after login */}
+        <Stack.Screen 
+          name="Onboarding" 
+          component={OnboardingScreen}
+          options={{ 
+            title: 'Get Started',
+            headerShown: false // Hide header for cleaner look
+          }}
+        />
+        
+        {/* Main Tabs - After onboarding, shows bottom tabs */}
         <Stack.Screen 
           name="MainTabs" 
           component={MainTabs}
