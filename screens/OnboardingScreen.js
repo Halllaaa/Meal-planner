@@ -1,48 +1,92 @@
-import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TextInput, 
-  ScrollView, 
-  TouchableOpacity, 
-  Alert 
-} from 'react-native';
+import React, { useState, useContext } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+} from "react-native";
+import { UserContext } from "../context/UserContext";
+import { calculateCalories } from "../utils/calorieCalculator";
 
 /**
  * OnboardingScreen - User Onboarding Form
- * 
+ *
  * This screen appears right after login.
  * User enters their information: age, gender, weight, height, goal weight, goal type, duration
  * After submission, navigates to Meal Plan based on their goal
  */
+/**
+ * OnboardingScreen - User Onboarding Form
+ *
+ * Uses UserContext to store user info and calculated calories globally.
+ * On submit, calculates calories and updates context, then navigates to Meal Plan.
+ */
 const OnboardingScreen = ({ navigation }) => {
   // State for form inputs
-  const [age, setAge] = useState('');
-  const [gender, setGender] = useState('');
-  const [weight, setWeight] = useState('');
-  const [height, setHeight] = useState('');
-  const [goalWeight, setGoalWeight] = useState('');
-  const [goalType, setGoalType] = useState(''); // Weight Loss, Weight Gain, Maintain
-  const [duration, setDuration] = useState('');
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
+  const [weight, setWeight] = useState("");
+  const [height, setHeight] = useState("");
+  const [goalWeight, setGoalWeight] = useState("");
+  const [goal, setGoal] = useState(""); // Database format: weightLoss, weightGain, maintain
+  const [duration, setDuration] = useState("");
+
+  // Access global state setters from UserContext
+  const { setUserInfo } = useContext(UserContext);
 
   /**
    * Handle form submission
-   * Validates inputs and navigates to Meal Plan
+   * Validates inputs, calculates calories, updates global state, and navigates to Meal Plan
    */
   const handleSubmit = () => {
     // Validate all fields are filled
-    if (!age || !gender || !weight || !height || !goalWeight || !goalType || !duration) {
-      Alert.alert('Missing Information', 'Please fill in all fields');
+    if (
+      !age ||
+      !gender ||
+      !weight ||
+      !height ||
+      !goalWeight ||
+      !goal ||
+      !duration
+    ) {
+      Alert.alert("Missing Information", "Please fill in all fields");
       return;
     }
 
-    // Navigate to MainTabs (which will show Meal Plan as the default/active tab)
-    navigation.replace('MainTabs');
+    // Calculate daily calories using utility function
+    const calories = calculateCalories({
+      age: Number(age),
+      gender: gender.toLowerCase(),
+      weight: Number(weight),
+      height: Number(height),
+      goalWeight: Number(goalWeight),
+      duration: Number(duration),
+    });
+
+    // Store user info and calories in global context
+    setUserInfo({
+      age,
+      gender,
+      weight,
+      height,
+      goalWeight,
+      goal,
+      duration,
+      calories,
+    });
+
+    // Navigate to MainTabs (Meal Plan screen)
+    navigation.replace("MainTabs");
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+    >
       {/* Header Section */}
       <View style={styles.header}>
         <Text style={styles.title}>Let's Get Started! 🎯</Text>
@@ -70,19 +114,21 @@ const OnboardingScreen = ({ navigation }) => {
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Gender</Text>
           <View style={styles.genderContainer}>
-            {['Male', 'Female', 'Other'].map((option) => (
+            {["Male", "Female", "Other"].map((option) => (
               <TouchableOpacity
                 key={option}
                 style={[
                   styles.genderButton,
-                  gender === option && styles.genderButtonActive
+                  gender === option && styles.genderButtonActive,
                 ]}
                 onPress={() => setGender(option)}
               >
-                <Text style={[
-                  styles.genderButtonText,
-                  gender === option && styles.genderButtonTextActive
-                ]}>
+                <Text
+                  style={[
+                    styles.genderButtonText,
+                    gender === option && styles.genderButtonTextActive,
+                  ]}
+                >
                   {option}
                 </Text>
               </TouchableOpacity>
@@ -134,24 +180,26 @@ const OnboardingScreen = ({ navigation }) => {
           <Text style={styles.label}>Your Goal</Text>
           <View style={styles.goalContainer}>
             {[
-              { key: 'Weight Loss', icon: '⬇️' },
-              { key: 'Weight Gain', icon: '⬆️' },
-              { key: 'Maintain', icon: '➡️' }
+              { value: "weightLoss", display: "Weight Loss", icon: "⬇️" },
+              { value: "weightGain", display: "Weight Gain", icon: "⬆️" },
+              { value: "maintain", display: "Maintain", icon: "➡️" },
             ].map((option) => (
               <TouchableOpacity
-                key={option.key}
+                key={option.value}
                 style={[
                   styles.goalButton,
-                  goalType === option.key && styles.goalButtonActive
+                  goal === option.value && styles.goalButtonActive,
                 ]}
-                onPress={() => setGoalType(option.key)}
+                onPress={() => setGoal(option.value)}
               >
                 <Text style={styles.goalIcon}>{option.icon}</Text>
-                <Text style={[
-                  styles.goalButtonText,
-                  goalType === option.key && styles.goalButtonTextActive
-                ]}>
-                  {option.key}
+                <Text
+                  style={[
+                    styles.goalButtonText,
+                    goal === option.value && styles.goalButtonTextActive,
+                  ]}
+                >
+                  {option.display}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -184,19 +232,19 @@ const OnboardingScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: "#f8f9fa",
   },
   contentContainer: {
     paddingBottom: 40,
   },
   header: {
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     padding: 30,
     paddingTop: 50,
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
     marginBottom: 20,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -204,13 +252,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 32,
-    fontWeight: 'bold',
-    color: '#2c3e50',
+    fontWeight: "bold",
+    color: "#2c3e50",
     marginBottom: 10,
   },
   subtitle: {
     fontSize: 16,
-    color: '#7f8c8d',
+    color: "#7f8c8d",
     lineHeight: 24,
   },
   formContainer: {
@@ -221,79 +269,79 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#2c3e50',
+    fontWeight: "600",
+    color: "#2c3e50",
     marginBottom: 12,
   },
   input: {
-    width: '100%',
+    width: "100%",
     height: 56,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     borderRadius: 16,
     paddingHorizontal: 20,
     fontSize: 16,
-    color: '#2c3e50',
+    color: "#2c3e50",
     borderWidth: 2,
-    borderColor: '#e1e8ed',
-    shadowColor: '#000',
+    borderColor: "#e1e8ed",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
   },
   genderContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     gap: 10,
   },
   genderButton: {
     flex: 1,
     height: 50,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#e1e8ed',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: "#e1e8ed",
+    justifyContent: "center",
+    alignItems: "center",
   },
   genderButtonActive: {
-    backgroundColor: '#4CAF50',
-    borderColor: '#4CAF50',
+    backgroundColor: "#4CAF50",
+    borderColor: "#4CAF50",
   },
   genderButtonText: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#7f8c8d',
+    fontWeight: "600",
+    color: "#7f8c8d",
   },
   genderButtonTextActive: {
-    color: '#ffffff',
+    color: "#ffffff",
   },
   goalContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
     gap: 12,
   },
   goalButton: {
     flex: 1,
-    minWidth: '30%',
+    minWidth: "30%",
     height: 100,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#e1e8ed',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: "#e1e8ed",
+    justifyContent: "center",
+    alignItems: "center",
     padding: 15,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
   },
   goalButtonActive: {
-    backgroundColor: '#4CAF50',
-    borderColor: '#4CAF50',
+    backgroundColor: "#4CAF50",
+    borderColor: "#4CAF50",
     transform: [{ scale: 1.05 }],
   },
   goalIcon: {
@@ -302,30 +350,30 @@ const styles = StyleSheet.create({
   },
   goalButtonText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#7f8c8d',
-    textAlign: 'center',
+    fontWeight: "600",
+    color: "#7f8c8d",
+    textAlign: "center",
   },
   goalButtonTextActive: {
-    color: '#ffffff',
+    color: "#ffffff",
   },
   submitButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: "#4CAF50",
     height: 60,
     borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginTop: 20,
-    shadowColor: '#4CAF50',
+    shadowColor: "#4CAF50",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 5,
   },
   submitButtonText: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
 });
 

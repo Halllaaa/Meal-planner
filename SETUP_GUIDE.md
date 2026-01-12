@@ -17,6 +17,8 @@ npm install -g expo-cli
 Open terminal/command prompt in the project folder and run:
 ```bash
 npm install
+
+npm install react-native-sqlite-storage 
 ```
 This will install all required packages (React Native, Expo, React Navigation, etc.)
 
